@@ -1,3 +1,64 @@
 <resources>
     <string name="app_name">Status Saver</string>
+
+    <string name="tab_photos">Photos</string>
+    <string name="tab_videos">Videos</string>
+    <string name="tab_saved">Saved</string>
+
+    <string name="source_whatsapp">WhatsApp</string>
+    <string name="source_whatsapp_business">WA Business</string>
+
+    <string name="action_choose_folder">Choose folder</string>
+    <string name="action_refresh">Reload</string>
+    <string name="action_grant_folder">Grant Folder Access</string>
+    <string name="action_open_gallery">Open Gallery</string>
+    <string name="action_share">Share</string>
+    <string name="action_back">Back</string>
+    <string name="action_save_to_gallery">Save to Gallery</string>
+    <string name="action_saving">Saving…</string>
+    <string name="action_saved">Saved</string>
+    <string name="action_quick_save">Quick save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close_selection">Clear selection</string>
+    <string name="action_select_all">Select all</string>
+    <string name="action_save_selected">Save selected</string>
+    <string name="action_delete_selected">Delete selected</string>
+    <string name="action_play_video">Play video</string>
+    <string name="action_pause_video">Pause</string>
+    <string name="action_mute">Mute</string>
+    <string name="action_unmute">Unmute</string>
+
+    <string name="permission_title">Grant %1$s Folder Access</string>
+    <string name="permission_desc">To read photo and video statuses safely on modern Android, grant read access to the .Statuses folder for %1$s.</string>
+    <string name="permission_steps_header">Quick steps:</string>
+    <string name="permission_step_1">1. Tap the button below to open the folder picker.</string>
+    <string name="permission_step_2">2. Make sure the path points to:\n%1$s</string>
+    <string name="permission_step_3">3. Tap "Use this folder" and confirm Allow.</string>
+    <string name="permission_tip">Tip: View a status in %1$s first so its media files appear in the folder.</string>
+
+    <string name="empty_photos">No photo statuses yet</string>
+    <string name="empty_videos">No video statuses yet</string>
+    <string name="empty_saved">No saved statuses yet</string>
+    <string name="empty_status_hint">View your friends\' statuses in %1$s, then pull down to refresh.</string>
+    <string name="empty_saved_hint">Photos and videos you save will appear here and in your Gallery under StatusSaver.</string>
+
+    <string name="selected_count">%1$d selected</string>
+    <string name="delete_dialog_title">Delete from Gallery?</string>
+    <string name="delete_dialog_message">Remove %1$d selected item(s) permanently from StatusSaver?</string>
+    <string name="delete_single_dialog_message">Remove "%1$s" permanently from StatusSaver?</string>
+
+    <string name="msg_saved_gallery">Saved to Gallery/StatusSaver</string>
+    <string name="msg_already_saved">Already saved in Gallery</string>
+    <string name="msg_batch_saved">Saved %1$d item(s) to Gallery</string>
+    <string name="msg_batch_already_saved">All selected items are already in Gallery</string>
+    <string name="msg_deleted_items">Deleted %1$d item(s)</string>
+    <string name="msg_invalid_folder">Please select the .Statuses folder for %1$s.</string>
+    <string name="msg_unreadable_folder">Folder cannot be read. Please select the .Statuses folder.</string>
+    <string name="msg_persist_error">Failed to persist folder permission.</string>
+    <string name="msg_load_error">Failed to load statuses.</string>
+    <string name="msg_save_error">Failed to save status to Gallery.</string>
+    <string name="msg_delete_error">Failed to delete selected item(s).</string>
+    <string name="msg_video_error">Cannot play this video</string>
+    <string name="msg_share_chooser">Share status</string>
 </resources>

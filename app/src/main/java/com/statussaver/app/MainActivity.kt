@@ -16,13 +16,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.statussaver.app.data.StatusItem
@@ -64,21 +69,29 @@ class MainActivity : ComponentActivity() {
         setContent {
             StatusSaverTheme {
                 val context = LocalContext.current
+                val lifecycleOwner = LocalLifecycleOwner.current
                 val statusViewModel: StatusViewModel = viewModel()
                 val uiState by statusViewModel.uiState.collectAsStateWithLifecycle()
 
                 val gridSnackbarHostState = remember { SnackbarHostState() }
                 val previewSnackbarHostState = remember { SnackbarHostState() }
 
-                var pendingSourceForSaf by remember { mutableStateOf(uiState.selectedSource) }
+                // Survives process death while SAF document picker is open (B7)
+                var pendingSourceName by rememberSaveable {
+                    mutableStateOf(uiState.selectedSource.name)
+                }
                 var pendingItemToSave by remember { mutableStateOf<StatusItem?>(null) }
+                var pendingBatchSave by remember { mutableStateOf(false) }
                 var previewSession by remember { mutableStateOf<PreviewSession?>(null) }
 
                 val treeLauncher = rememberLauncherForActivityResult(
                     contract = OpenStatusTreeContract()
                 ) { uri ->
                     if (uri != null) {
-                        statusViewModel.onTreeUriGranted(pendingSourceForSaf, uri)
+                        val targetSource = runCatching {
+                            WhatsAppSource.valueOf(pendingSourceName)
+                        }.getOrDefault(WhatsAppSource.WHATSAPP)
+                        statusViewModel.onTreeUriGranted(targetSource, uri)
                     }
                 }
 
@@ -86,14 +99,19 @@ class MainActivity : ComponentActivity() {
                     contract = ActivityResultContracts.RequestPermission()
                 ) { granted ->
                     val pending = pendingItemToSave
+                    val shouldBatch = pendingBatchSave
                     pendingItemToSave = null
-                    if (granted && pending != null) {
-                        statusViewModel.saveItem(pending)
+                    pendingBatchSave = false
+                    if (granted) {
+                        when {
+                            pending != null -> statusViewModel.saveItem(pending)
+                            shouldBatch -> statusViewModel.saveSelectedItems()
+                        }
                     }
                 }
 
                 val requestFolderAccess: (WhatsAppSource) -> Unit = { source ->
-                    pendingSourceForSaf = source
+                    pendingSourceName = source.name
                     treeLauncher.launch(StorageHelper.buildInitialStatusesUri(source))
                 }
 
@@ -105,9 +123,38 @@ class MainActivity : ComponentActivity() {
                         ) != PackageManager.PERMISSION_GRANTED
                     ) {
                         pendingItemToSave = item
+                        pendingBatchSave = false
                         writePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     } else {
                         statusViewModel.saveItem(item)
+                    }
+                }
+
+                val saveSelectedWithPermissionCheck: () -> Unit = {
+                    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.WRITE_EXTERNAL_STORAGE
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        pendingItemToSave = null
+                        pendingBatchSave = true
+                        writePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    } else {
+                        statusViewModel.saveSelectedItems()
+                    }
+                }
+
+                // Auto-refresh statuses & saved flags when returning from WhatsApp or Gallery (B6, B9)
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            statusViewModel.onAppResumed()
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
                     }
                 }
 
@@ -118,11 +165,23 @@ class MainActivity : ComponentActivity() {
                         } else {
                             gridSnackbarHostState
                         }
+                        activeHost.currentSnackbarData?.dismiss()
+
                         when (event) {
                             is UiEvent.ShowSavedSnackbar -> {
+                                val message = if (event.formatArg != null) {
+                                    context.getString(event.messageRes, event.formatArg)
+                                } else {
+                                    context.getString(event.messageRes)
+                                }
+                                val actionLabel = if (event.savedUri != null || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    context.getString(R.string.action_open_gallery)
+                                } else {
+                                    null
+                                }
                                 val result = activeHost.showSnackbar(
-                                    message = event.message,
-                                    actionLabel = "Buka Galeri",
+                                    message = message,
+                                    actionLabel = actionLabel,
                                     duration = SnackbarDuration.Short
                                 )
                                 if (result == SnackbarResult.ActionPerformed) {
@@ -133,9 +192,15 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             }
-                            is UiEvent.ShowErrorSnackbar -> {
+
+                            is UiEvent.ShowMessageSnackbar -> {
+                                val message = if (event.formatArg != null) {
+                                    context.getString(event.messageRes, event.formatArg)
+                                } else {
+                                    context.getString(event.messageRes)
+                                }
                                 activeHost.showSnackbar(
-                                    message = event.message,
+                                    message = message,
                                     duration = SnackbarDuration.Short
                                 )
                             }
@@ -149,6 +214,7 @@ class MainActivity : ComponentActivity() {
                         val previewItems = when (currentPreview.tab) {
                             StatusTab.PHOTOS -> uiState.photos
                             StatusTab.VIDEOS -> uiState.videos
+                            StatusTab.SAVED -> uiState.savedItems
                         }
                         PreviewScreen(
                             items = previewItems,
@@ -156,12 +222,19 @@ class MainActivity : ComponentActivity() {
                             savingUris = uiState.savingUris,
                             snackbarHostState = previewSnackbarHostState,
                             onSave = saveStatusWithPermissionCheck,
-                            onShare = { item -> StorageHelper.shareStatus(context, item) },
+                            onDelete = { item -> statusViewModel.deleteSavedItems(listOf(item)) },
+                            onShare = { item ->
+                                StorageHelper.shareStatus(
+                                    context = context,
+                                    item = item,
+                                    chooserTitle = context.getString(R.string.msg_share_chooser)
+                                )
+                            },
                             onBack = { previewSession = null }
                         )
                     }
 
-                    !uiState.hasAnyPermission -> {
+                    !uiState.hasAnyPermission && uiState.savedItems.isEmpty() -> {
                         PermissionScreen(
                             selectedSource = uiState.selectedSource,
                             onSelectSource = statusViewModel::selectSource,
@@ -177,11 +250,17 @@ class MainActivity : ComponentActivity() {
                             onSelectSource = statusViewModel::selectSource,
                             onSelectTab = statusViewModel::selectTab,
                             onRequestPermission = requestFolderAccess,
-                            onRefresh = statusViewModel::refresh,
+                            onRefresh = { isPull -> statusViewModel.refresh(isPullToRefresh = isPull) },
                             onQuickSave = saveStatusWithPermissionCheck,
-                            onOpenPreview = { index ->
+                            onToggleSelect = statusViewModel::toggleSelection,
+                            onSelectAll = statusViewModel::selectAllInCurrentTab,
+                            onClearSelection = statusViewModel::clearSelection,
+                            onSaveSelected = saveSelectedWithPermissionCheck,
+                            onDeleteSelected = statusViewModel::deleteSelectedSavedItems,
+                            onRequestVideoDuration = statusViewModel::requestVideoDuration,
+                            onOpenPreview = { tab, index ->
                                 previewSession = PreviewSession(
-                                    tab = uiState.selectedTab,
+                                    tab = tab,
                                     initialIndex = index
                                 )
                             }

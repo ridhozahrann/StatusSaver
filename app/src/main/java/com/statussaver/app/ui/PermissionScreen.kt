@@ -35,9 +35,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.statussaver.app.R
 import com.statussaver.app.data.WhatsAppSource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,13 +50,15 @@ fun PermissionScreen(
     onRequestPermission: (WhatsAppSource) -> Unit,
     snackbarHostState: SnackbarHostState
 ) {
+    val sourceLabel = stringResource(selectedSource.labelRes)
+
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = "Status Saver",
+                        text = stringResource(R.string.app_name),
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -98,7 +102,7 @@ fun PermissionScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Tip: Buka dan lihat status di ${selectedSource.label} terlebih dahulu agar file muncul di folder.",
+                    text = stringResource(R.string.permission_tip, sourceLabel),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -125,7 +129,7 @@ fun SourceSegmentedSelector(
                 selected = selectedSource == source,
                 onClick = { onSelectSource(source) }
             ) {
-                Text(text = source.label, maxLines = 1)
+                Text(text = stringResource(source.labelRes), maxLines = 1)
             }
         }
     }
@@ -137,6 +141,7 @@ fun PermissionInstructionCard(
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val sourceLabel = stringResource(source.labelRes)
     OutlinedCard(
         shape = RoundedCornerShape(24.dp),
         modifier = modifier.fillMaxWidth()
@@ -165,7 +170,7 @@ fun PermissionInstructionCard(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Izinkan Akses Folder ${source.label}",
+                text = stringResource(R.string.permission_title, sourceLabel),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
@@ -174,7 +179,7 @@ fun PermissionInstructionCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Untuk membaca status foto & video secara aman di Android terbaru, berikan akses ke folder .Statuses milik ${source.label}.",
+                text = stringResource(R.string.permission_desc, sourceLabel),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -192,22 +197,22 @@ fun PermissionInstructionCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Langkah singkat:",
+                        text = stringResource(R.string.permission_steps_header),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "1. Tekan tombol di bawah untuk membuka pemilih folder.",
+                        text = stringResource(R.string.permission_step_1),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "2. Pastikan folder mengarah ke:\n${source.displayPathHint}",
+                        text = stringResource(R.string.permission_step_2, source.displayPathHint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "3. Tekan \"Gunakan folder ini\" lalu pilih Izinkan.",
+                        text = stringResource(R.string.permission_step_3),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -230,7 +235,7 @@ fun PermissionInstructionCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Izinkan Akses Folder",
+                    text = stringResource(R.string.action_grant_folder),
                     style = MaterialTheme.typography.labelLarge
                 )
             }

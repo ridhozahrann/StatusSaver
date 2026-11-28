@@ -1,9 +1,12 @@
 package com.statussaver.app.data
 
 import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
+import com.statussaver.app.R
 
 enum class WhatsAppSource(
-    val label: String,
+    @StringRes val labelRes: Int,
     val packageName: String,
     val prefKey: String,
     val android11DocumentId: String,
@@ -11,7 +14,7 @@ enum class WhatsAppSource(
     val displayPathHint: String
 ) {
     WHATSAPP(
-        label = "WhatsApp",
+        labelRes = R.string.source_whatsapp,
         packageName = "com.whatsapp",
         prefKey = "tree_uri_whatsapp",
         android11DocumentId = "primary:Android/media/com.whatsapp/WhatsApp/Media/.Statuses",
@@ -19,7 +22,7 @@ enum class WhatsAppSource(
         displayPathHint = "Android > media > com.whatsapp > WhatsApp > Media > .Statuses"
     ),
     WHATSAPP_BUSINESS(
-        label = "WA Business",
+        labelRes = R.string.source_whatsapp_business,
         packageName = "com.whatsapp.w4b",
         prefKey = "tree_uri_whatsapp_business",
         android11DocumentId = "primary:Android/media/com.whatsapp.w4b/WhatsApp Business/Media/.Statuses",
@@ -28,6 +31,7 @@ enum class WhatsAppSource(
     )
 }
 
+@Immutable
 data class StatusItem(
     val uri: Uri,
     val name: String,
@@ -36,5 +40,6 @@ data class StatusItem(
     val lastModified: Long,
     val size: Long,
     val durationMs: Long? = null,
-    val isSaved: Boolean = false
+    val isSaved: Boolean = false,
+    val isFromSavedGallery: Boolean = false
 )

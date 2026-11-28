@@ -66,4 +66,61 @@ class StorageHelperTest {
             StorageHelper.getInitialDocumentId(WhatsAppSource.WHATSAPP_BUSINESS, sdkInt = 24)
         )
     }
+
+    @Test
+    fun isValidStatusTreeDocumentId_validatesSourceSpecificFoldersAndRejectsWrongPaths() {
+        // Valid regular WhatsApp paths (Android 11+, legacy, and parent Media fallback)
+        assertTrue(
+            StorageHelper.isValidStatusTreeDocumentId(
+                "primary:Android/media/com.whatsapp/WhatsApp/Media/.Statuses",
+                WhatsAppSource.WHATSAPP
+            )
+        )
+        assertTrue(
+            StorageHelper.isValidStatusTreeDocumentId(
+                "primary:WhatsApp/Media/.Statuses",
+                WhatsAppSource.WHATSAPP
+            )
+        )
+        assertTrue(
+            StorageHelper.isValidStatusTreeDocumentId(
+                "primary:Android/media/com.whatsapp/WhatsApp/Media",
+                WhatsAppSource.WHATSAPP
+            )
+        )
+
+        // Valid WA Business paths
+        assertTrue(
+            StorageHelper.isValidStatusTreeDocumentId(
+                "primary:Android/media/com.whatsapp.w4b/WhatsApp Business/Media/.Statuses",
+                WhatsAppSource.WHATSAPP_BUSINESS
+            )
+        )
+        assertTrue(
+            StorageHelper.isValidStatusTreeDocumentId(
+                "primary:WhatsApp Business/Media/.Statuses",
+                WhatsAppSource.WHATSAPP_BUSINESS
+            )
+        )
+
+        // Cross-source mismatches must be rejected
+        assertFalse(
+            StorageHelper.isValidStatusTreeDocumentId(
+                "primary:Android/media/com.whatsapp.w4b/WhatsApp Business/Media/.Statuses",
+                WhatsAppSource.WHATSAPP
+            )
+        )
+        assertFalse(
+            StorageHelper.isValidStatusTreeDocumentId(
+                "primary:Android/media/com.whatsapp/WhatsApp/Media/.Statuses",
+                WhatsAppSource.WHATSAPP_BUSINESS
+            )
+        )
+
+        // Root / unrelated folders must be rejected
+        assertFalse(StorageHelper.isValidStatusTreeDocumentId("primary:", WhatsAppSource.WHATSAPP))
+        assertFalse(StorageHelper.isValidStatusTreeDocumentId("primary:Download", WhatsAppSource.WHATSAPP))
+        assertFalse(StorageHelper.isValidStatusTreeDocumentId("primary:Pictures/StatusSaver", WhatsAppSource.WHATSAPP))
+        assertFalse(StorageHelper.isValidStatusTreeDocumentId(null, WhatsAppSource.WHATSAPP))
+    }
 }

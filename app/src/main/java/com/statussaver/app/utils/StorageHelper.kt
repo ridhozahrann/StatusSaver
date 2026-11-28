@@ -41,6 +41,31 @@ object StorageHelper {
         )
     }
 
+    fun isValidStatusTreeDocumentId(
+        documentId: String?,
+        source: WhatsAppSource
+    ): Boolean {
+        if (documentId.isNullOrBlank()) return false
+        val normalized = documentId.trim().trimEnd('/').lowercase(Locale.ROOT)
+        if (normalized.isEmpty() || normalized.endsWith(":")) return false
+
+        val isExpectedFolder = normalized.endsWith("/.statuses") ||
+            normalized.endsWith(":.statuses") ||
+            normalized.endsWith("/media")
+        if (!isExpectedFolder) return false
+
+        return when (source) {
+            WhatsAppSource.WHATSAPP -> {
+                !normalized.contains("com.whatsapp.w4b") &&
+                    !normalized.contains("whatsapp business") &&
+                    (normalized.contains("com.whatsapp") || normalized.contains("whatsapp"))
+            }
+            WhatsAppSource.WHATSAPP_BUSINESS -> {
+                normalized.contains("com.whatsapp.w4b") || normalized.contains("whatsapp business")
+            }
+        }
+    }
+
     fun saveTreeUri(context: Context, source: WhatsAppSource, uri: Uri) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -54,11 +79,23 @@ object StorageHelper {
         return raw?.let(Uri::parse)
     }
 
-    fun clearSavedTreeUri(context: Context, source: WhatsAppSource) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(source.prefKey)
-            .apply()
+    fun releasePersistedReadPermissionIfUnused(
+        context: Context,
+        oldUri: Uri?,
+        sourceBeingReplaced: WhatsAppSource
+    ) {
+        if (oldUri == null) return
+        val usedByOtherSource = WhatsAppSource.entries.any { other ->
+            other != sourceBeingReplaced && getSavedTreeUri(context, other) == oldUri
+        }
+        if (!usedByOtherSource) {
+            runCatching {
+                context.contentResolver.releasePersistableUriPermission(
+                    oldUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
     }
 
     fun hasPersistedReadPermission(context: Context, source: WhatsAppSource): Boolean {
@@ -156,7 +193,7 @@ object StorageHelper {
 
     fun openInGallery(context: Context, savedUri: Uri?, isVideo: Boolean) {
         val mime = if (isVideo) "video/*" else "image/*"
-        if (savedUri != null) {
+        if (savedUri != null && savedUri.scheme == "content") {
             val viewIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(savedUri, mime)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -180,13 +217,13 @@ object StorageHelper {
         launchSafely(context, fallbackIntent)
     }
 
-    fun shareStatus(context: Context, item: StatusItem) {
+    fun shareStatus(context: Context, item: StatusItem, chooserTitle: String) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = item.mimeType
             putExtra(Intent.EXTRA_STREAM, item.uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(shareIntent, "Bagikan status").apply {
+        val chooser = Intent.createChooser(shareIntent, chooserTitle).apply {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         launchSafely(context, chooser)

@@ -1,5 +1,6 @@
 package com.statussaver.app.ui
 
+import android.app.Activity
 import android.media.MediaPlayer
 import android.net.Uri
 import android.widget.VideoView
@@ -8,9 +9,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.rememberTransformableState
-import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,11 +36,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -50,6 +56,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,14 +73,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
+import com.statussaver.app.R
 import com.statussaver.app.data.StatusItem
 import com.statussaver.app.utils.StorageHelper
 import kotlinx.coroutines.delay
@@ -85,10 +99,30 @@ fun PreviewScreen(
     savingUris: Set<Uri>,
     snackbarHostState: SnackbarHostState,
     onSave: (StatusItem) -> Unit,
+    onDelete: (StatusItem) -> Unit,
     onShare: (StatusItem) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
+
+    // Ensure dark preview background keeps light status & navigation bar icons (B5)
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val prevLightStatus = controller?.isAppearanceLightStatusBars
+        val prevLightNav = controller?.isAppearanceLightNavigationBars
+        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightNavigationBars = false
+        onDispose {
+            if (prevLightStatus != null) {
+                controller.isAppearanceLightStatusBars = prevLightStatus
+            }
+            if (prevLightNav != null) {
+                controller.isAppearanceLightNavigationBars = prevLightNav
+            }
+        }
+    }
 
     if (items.isEmpty()) {
         LaunchedEffect(Unit) { onBack() }
@@ -97,9 +131,36 @@ fun PreviewScreen(
 
     val safeInitial = initialIndex.coerceIn(0, items.lastIndex)
     val pagerState = rememberPagerState(initialPage = safeInitial, pageCount = { items.size })
-    val currentItem = items[pagerState.currentPage]
+    val currentItem = items[pagerState.currentPage.coerceIn(0, items.lastIndex)]
     val isSaving = currentItem.uri in savingUris
     var showChrome by remember { mutableStateOf(true) }
+    var itemPendingDelete by remember { mutableStateOf<StatusItem?>(null) }
+
+    itemPendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { itemPendingDelete = null },
+            title = { Text(stringResource(R.string.delete_dialog_title)) },
+            text = { Text(stringResource(R.string.delete_single_dialog_message, target.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        itemPendingDelete = null
+                        onDelete(target)
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { itemPendingDelete = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -150,7 +211,7 @@ fun PreviewScreen(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Kembali",
+                        contentDescription = stringResource(R.string.action_back),
                         tint = Color.White
                     )
                 }
@@ -171,17 +232,19 @@ fun PreviewScreen(
                 IconButton(onClick = { onShare(currentItem) }) {
                     Icon(
                         imageVector = Icons.Rounded.Share,
-                        contentDescription = "Bagikan",
+                        contentDescription = stringResource(R.string.action_share),
                         tint = Color.White
                     )
                 }
             }
         }
 
+        // Apply navigationBarsPadding() to outer Column so Snackbar never hides behind nav bar (B11)
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .navigationBarsPadding()
         ) {
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -203,50 +266,79 @@ fun PreviewScreen(
                                 colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))
                             )
                         )
-                        .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 14.dp)
                 ) {
-                    if (currentItem.isSaved) {
-                        FilledTonalButton(
-                            onClick = { onSave(currentItem) },
-                            enabled = !isSaving,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Tersimpan")
-                        }
-                    } else {
-                        Button(
-                            onClick = { onSave(currentItem) },
-                            enabled = !isSaving,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp)
-                        ) {
-                            if (isSaving) {
-                                CircularProgressIndicator(
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            } else {
+                    when {
+                        currentItem.isFromSavedGallery -> {
+                            FilledTonalButton(
+                                onClick = { itemPendingDelete = currentItem },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                            ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Download,
+                                    imageVector = Icons.Rounded.Delete,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
                                 )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.action_delete))
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (isSaving) "Menyimpan..." else "Simpan ke Galeri")
+                        }
+
+                        currentItem.isSaved -> {
+                            FilledTonalButton(
+                                onClick = { onSave(currentItem) },
+                                enabled = !isSaving,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.action_saved))
+                            }
+                        }
+
+                        else -> {
+                            Button(
+                                onClick = { onSave(currentItem) },
+                                enabled = !isSaving,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                            ) {
+                                if (isSaving) {
+                                    CircularProgressIndicator(
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Download,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (isSaving) R.string.action_saving else R.string.action_save_to_gallery
+                                    )
+                                )
+                            }
                         }
                     }
 
@@ -256,7 +348,7 @@ fun PreviewScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Share,
-                            contentDescription = "Bagikan"
+                            contentDescription = stringResource(R.string.action_share)
                         )
                     }
                 }
@@ -273,27 +365,23 @@ private fun ImagePreviewPage(
 ) {
     var scale by remember(uri) { mutableFloatStateOf(1f) }
     var offset by remember(uri) { mutableStateOf(Offset.Zero) }
+    var boxSize by remember { mutableStateOf(IntSize.Zero) }
 
-    val transformableState = rememberTransformableState { zoomChange, panChange, _ ->
-        val nextScale = (scale * zoomChange).coerceIn(1f, 4f)
-        scale = nextScale
-        offset = if (nextScale > 1f) {
-            offset + panChange
-        } else {
-            Offset.Zero
-        }
-    }
-
-    val zoomModifier = if (scale > 1f) {
-        Modifier.transformable(state = transformableState)
-    } else {
-        Modifier
+    fun clampOffset(candidate: Offset, currentScale: Float): Offset {
+        if (currentScale <= 1f || boxSize == IntSize.Zero) return Offset.Zero
+        val maxX = boxSize.width * (currentScale - 1f) / 2f
+        val maxY = boxSize.height * (currentScale - 1f) / 2f
+        return Offset(
+            x = candidate.x.coerceIn(-maxX, maxX),
+            y = candidate.y.coerceIn(-maxY, maxY)
+        )
     }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
+            .onSizeChanged { boxSize = it }
             .pointerInput(uri) {
                 detectTapGestures(
                     onTap = { onTap() },
@@ -307,7 +395,29 @@ private fun ImagePreviewPage(
                     }
                 )
             }
-            .then(zoomModifier)
+            // Pinch-to-zoom from 1x while leaving 1-finger horizontal swipes to HorizontalPager (B4)
+            .pointerInput(uri) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val pointerCount = event.changes.count { it.pressed }
+                        val zoomChange = event.calculateZoom()
+                        val panChange = event.calculatePan()
+
+                        if (pointerCount >= 2 || scale > 1.01f) {
+                            val nextScale = (scale * zoomChange).coerceIn(1f, 4f)
+                            scale = nextScale
+                            offset = clampOffset(offset + panChange, nextScale)
+                            event.changes.forEach { change ->
+                                if (change.positionChanged()) {
+                                    change.consume()
+                                }
+                            }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
     ) {
         AsyncImage(
             model = uri,
@@ -435,7 +545,7 @@ private fun VideoPreviewPage(
 
         if (hasError) {
             Text(
-                text = "Video tidak dapat diputar",
+                text = stringResource(R.string.msg_video_error),
                 color = Color.White,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -466,7 +576,9 @@ private fun VideoPreviewPage(
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (isPlaying) "Jeda" else "Putar",
+                        contentDescription = stringResource(
+                            if (isPlaying) R.string.action_pause_video else R.string.action_play_video
+                        ),
                         tint = Color.White,
                         modifier = Modifier.size(34.dp)
                     )
@@ -481,7 +593,7 @@ private fun VideoPreviewPage(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, bottom = 78.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 80.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -531,7 +643,9 @@ private fun VideoPreviewPage(
                         } else {
                             Icons.AutoMirrored.Rounded.VolumeUp
                         },
-                        contentDescription = if (isMuted) "Bunyikan" else "Bisukan",
+                        contentDescription = stringResource(
+                            if (isMuted) R.string.action_unmute else R.string.action_mute
+                        ),
                         tint = Color.White,
                         modifier = Modifier.size(18.dp)
                     )

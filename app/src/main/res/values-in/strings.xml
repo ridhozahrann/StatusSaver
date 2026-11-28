@@ -1,0 +1,64 @@
+<resources>
+    <string name="app_name">Status Saver</string>
+
+    <string name="tab_photos">Foto</string>
+    <string name="tab_videos">Video</string>
+    <string name="tab_saved">Tersimpan</string>
+
+    <string name="source_whatsapp">WhatsApp</string>
+    <string name="source_whatsapp_business">WA Business</string>
+
+    <string name="action_choose_folder">Pilih folder</string>
+    <string name="action_refresh">Muat ulang</string>
+    <string name="action_grant_folder">Izinkan Akses Folder</string>
+    <string name="action_open_gallery">Buka Galeri</string>
+    <string name="action_share">Bagikan</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_save_to_gallery">Simpan ke Galeri</string>
+    <string name="action_saving">Menyimpan…</string>
+    <string name="action_saved">Tersimpan</string>
+    <string name="action_quick_save">Simpan cepat</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_close_selection">Batalkan pilihan</string>
+    <string name="action_select_all">Pilih semua</string>
+    <string name="action_save_selected">Simpan terpilih</string>
+    <string name="action_delete_selected">Hapus terpilih</string>
+    <string name="action_play_video">Putar video</string>
+    <string name="action_pause_video">Jeda</string>
+    <string name="action_mute">Bisukan</string>
+    <string name="action_unmute">Bunyikan</string>
+
+    <string name="permission_title">Izinkan Akses Folder %1$s</string>
+    <string name="permission_desc">Untuk membaca status foto &amp; video secara aman di Android terbaru, berikan akses ke folder .Statuses milik %1$s.</string>
+    <string name="permission_steps_header">Langkah singkat:</string>
+    <string name="permission_step_1">1. Tekan tombol di bawah untuk membuka pemilih folder.</string>
+    <string name="permission_step_2">2. Pastikan folder mengarah ke:\n%1$s</string>
+    <string name="permission_step_3">3. Tekan "Gunakan folder ini" lalu pilih Izinkan.</string>
+    <string name="permission_tip">Tip: Buka dan lihat status di %1$s terlebih dahulu agar file muncul di folder.</string>
+
+    <string name="empty_photos">Belum ada status foto</string>
+    <string name="empty_videos">Belum ada status video</string>
+    <string name="empty_saved">Belum ada status tersimpan</string>
+    <string name="empty_status_hint">Buka status teman di %1$s lalu tarik ke bawah untuk memuat ulang.</string>
+    <string name="empty_saved_hint">Foto dan video yang Anda simpan akan tampil di sini dan di Galeri folder StatusSaver.</string>
+
+    <string name="selected_count">%1$d dipilih</string>
+    <string name="delete_dialog_title">Hapus dari Galeri?</string>
+    <string name="delete_dialog_message">Hapus %1$d item terpilih secara permanen dari StatusSaver?</string>
+    <string name="delete_single_dialog_message">Hapus "%1$s" secara permanen dari StatusSaver?</string>
+
+    <string name="msg_saved_gallery">Tersimpan ke Galeri/StatusSaver</string>
+    <string name="msg_already_saved">Sudah tersimpan di Galeri</string>
+    <string name="msg_batch_saved">%1$d item disimpan ke Galeri</string>
+    <string name="msg_batch_already_saved">Semua item terpilih sudah ada di Galeri</string>
+    <string name="msg_deleted_items">%1$d item dihapus</string>
+    <string name="msg_invalid_folder">Pilih folder .Statuses milik %1$s.</string>
+    <string name="msg_unreadable_folder">Folder tidak dapat dibaca. Pilih folder .Statuses.</string>
+    <string name="msg_persist_error">Gagal mendapatkan izin persisten folder.</string>
+    <string name="msg_load_error">Gagal memuat status.</string>
+    <string name="msg_save_error">Gagal menyimpan status ke galeri.</string>
+    <string name="msg_delete_error">Gagal menghapus item terpilih.</string>
+    <string name="msg_video_error">Video tidak dapat diputar</string>
+    <string name="msg_share_chooser">Bagikan status</string>
+</resources>
