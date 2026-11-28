@@ -1,6 +1,8 @@
-# Status Saver
-
-Aplikasi Android native yang ringan (< 5 MB), cepat, dan bebas *bloatware* untuk melihat serta menyimpan status WhatsApp (WhatsApp Reguler & WA Business) berupa foto dan video langsung ke galeri perangkat.
+<div align="center">
+  <img src="assets/logo.png" width="128" alt="Status Saver Logo" />
+  <h1>Status Saver</h1>
+  <p>Aplikasi Android native yang ringan (&lt; 5 MB), cepat, dan bebas <em>bloatware</em> untuk melihat serta menyimpan status WhatsApp (WhatsApp Reguler &amp; WA Business) berupa foto dan video langsung ke galeri perangkat.</p>
+</div>
 
 ## Fitur Utama
 
