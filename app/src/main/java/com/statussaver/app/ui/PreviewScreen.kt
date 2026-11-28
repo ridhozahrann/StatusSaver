@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
@@ -45,11 +46,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
@@ -57,6 +61,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -78,6 +83,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -92,12 +98,16 @@ import com.statussaver.app.data.StatusItem
 import com.statussaver.app.utils.StorageHelper
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PreviewScreen(
     items: List<StatusItem>,
     initialIndex: Int,
     savingUris: Set<Uri>,
+    defaultMuted: Boolean,
+    videoDurations: Map<Uri, Long>,
     snackbarHostState: SnackbarHostState,
+    onRequestVideoDuration: (Uri) -> Unit,
     onSave: (StatusItem) -> Unit,
     onDelete: (StatusItem) -> Unit,
     onShare: (StatusItem) -> Unit,
@@ -131,10 +141,32 @@ fun PreviewScreen(
 
     val safeInitial = initialIndex.coerceIn(0, items.lastIndex)
     val pagerState = rememberPagerState(initialPage = safeInitial, pageCount = { items.size })
-    val currentItem = items[pagerState.currentPage.coerceIn(0, items.lastIndex)]
+    val safePage = pagerState.currentPage.coerceIn(0, items.lastIndex)
+    val currentItem = items[safePage]
+    val currentDurationMs = videoDurations[currentItem.uri] ?: currentItem.durationMs
     val isSaving = currentItem.uri in savingUris
     var showChrome by remember { mutableStateOf(true) }
     var itemPendingDelete by remember { mutableStateOf<StatusItem?>(null) }
+    var showInfoSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentItem.uri, currentDurationMs) {
+        if (currentItem.isVideo && currentDurationMs == null) {
+            onRequestVideoDuration(currentItem.uri)
+        }
+    }
+
+    if (showInfoSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showInfoSheet = false },
+            sheetState = sheetState
+        ) {
+            MediaInfoSheetContent(
+                item = currentItem,
+                resolvedDurationMs = currentDurationMs
+            )
+        }
+    }
 
     itemPendingDelete?.let { target ->
         AlertDialog(
@@ -169,16 +201,17 @@ fun PreviewScreen(
     ) {
         HorizontalPager(
             state = pagerState,
-            key = { index -> items[index].uri.toString() },
+            key = { index -> items.getOrNull(index)?.uri?.toString() ?: index },
             modifier = Modifier.fillMaxSize()
         ) { page ->
-            val item = items[page]
+            val item = items.getOrNull(page) ?: return@HorizontalPager
             val isActive = pagerState.settledPage == page
             if (item.isVideo) {
                 VideoPreviewPage(
                     uri = item.uri,
                     isActivePage = isActive,
                     showControls = showChrome,
+                    defaultMuted = defaultMuted,
                     onToggleChrome = { showChrome = !showChrome }
                 )
             } else {
@@ -224,9 +257,16 @@ fun PreviewScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${pagerState.currentPage + 1} / ${items.size}",
+                        text = "${safePage + 1} / ${items.size}",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.75f)
+                    )
+                }
+                IconButton(onClick = { showInfoSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = stringResource(R.string.action_info),
+                        tint = Color.White
                     )
                 }
                 IconButton(onClick = { onShare(currentItem) }) {
@@ -358,6 +398,89 @@ fun PreviewScreen(
 }
 
 @Composable
+private fun MediaInfoSheetContent(
+    item: StatusItem,
+    resolvedDurationMs: Long?
+) {
+    val typeLabel = stringResource(
+        if (item.isVideo) R.string.info_type_video else R.string.info_type_photo
+    )
+    val locationText = if (item.isFromSavedGallery || item.isSaved) {
+        if (item.isVideo) "Movies/StatusSaver" else "Pictures/StatusSaver"
+    } else {
+        stringResource(R.string.info_location_unsaved)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.info_sheet_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        HorizontalDivider()
+        MediaInfoRow(
+            label = stringResource(R.string.info_file_name),
+            value = item.name
+        )
+        MediaInfoRow(
+            label = stringResource(R.string.info_media_type),
+            value = "$typeLabel (${item.mimeType})"
+        )
+        MediaInfoRow(
+            label = stringResource(R.string.info_file_size),
+            value = StorageHelper.formatFileSize(item.size)
+        )
+        MediaInfoRow(
+            label = stringResource(R.string.info_date),
+            value = StorageHelper.formatTimestamp(item.lastModified)
+        )
+        if (item.isVideo && resolvedDurationMs != null && resolvedDurationMs > 0L) {
+            MediaInfoRow(
+                label = stringResource(R.string.info_duration),
+                value = StorageHelper.formatDuration(resolvedDurationMs)
+            )
+        }
+        MediaInfoRow(
+            label = stringResource(R.string.info_location),
+            value = locationText
+        )
+    }
+}
+
+@Composable
+private fun MediaInfoRow(
+    label: String,
+    value: String
+) {
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(124.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
 private fun ImagePreviewPage(
     uri: Uri,
     contentDescription: String,
@@ -440,6 +563,7 @@ private fun VideoPreviewPage(
     uri: Uri,
     isActivePage: Boolean,
     showControls: Boolean,
+    defaultMuted: Boolean,
     onToggleChrome: () -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -447,7 +571,7 @@ private fun VideoPreviewPage(
     var mediaPlayerRef by remember { mutableStateOf<MediaPlayer?>(null) }
     var isPrepared by remember(uri) { mutableStateOf(false) }
     var isPlaying by remember(uri) { mutableStateOf(false) }
-    var isMuted by remember { mutableStateOf(false) }
+    var isMuted by remember(defaultMuted) { mutableStateOf(defaultMuted) }
     var durationMs by remember(uri) { mutableIntStateOf(0) }
     var positionMs by remember(uri) { mutableIntStateOf(0) }
     var hasError by remember(uri) { mutableStateOf(false) }

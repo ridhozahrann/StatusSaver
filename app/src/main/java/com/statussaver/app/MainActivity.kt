@@ -32,10 +32,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.statussaver.app.data.StatusItem
 import com.statussaver.app.data.WhatsAppSource
-import com.statussaver.app.ui.PermissionScreen
+import com.statussaver.app.ui.PreviewCollection
 import com.statussaver.app.ui.PreviewScreen
 import com.statussaver.app.ui.StatusGridScreen
-import com.statussaver.app.ui.StatusTab
 import com.statussaver.app.ui.StatusViewModel
 import com.statussaver.app.ui.UiEvent
 import com.statussaver.app.ui.theme.StatusSaverTheme
@@ -57,7 +56,7 @@ private class OpenStatusTreeContract : ActivityResultContracts.OpenDocumentTree(
 }
 
 private data class PreviewSession(
-    val tab: StatusTab,
+    val collection: PreviewCollection,
     val initialIndex: Int
 )
 
@@ -209,63 +208,78 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val currentPreview = previewSession
-                when {
-                    currentPreview != null -> {
-                        val previewItems = when (currentPreview.tab) {
-                            StatusTab.PHOTOS -> uiState.photos
-                            StatusTab.VIDEOS -> uiState.videos
-                            StatusTab.SAVED -> uiState.savedItems
-                        }
-                        PreviewScreen(
-                            items = previewItems,
-                            initialIndex = currentPreview.initialIndex,
-                            savingUris = uiState.savingUris,
-                            snackbarHostState = previewSnackbarHostState,
-                            onSave = saveStatusWithPermissionCheck,
-                            onDelete = { item -> statusViewModel.deleteSavedItems(listOf(item)) },
-                            onShare = { item ->
-                                StorageHelper.shareStatus(
-                                    context = context,
-                                    item = item,
-                                    chooserTitle = context.getString(R.string.msg_share_chooser)
-                                )
-                            },
-                            onBack = { previewSession = null }
-                        )
+                if (currentPreview != null) {
+                    val previewItems = when (currentPreview.collection) {
+                        PreviewCollection.PHOTOS -> uiState.photos
+                        PreviewCollection.VIDEOS -> uiState.videos
+                        PreviewCollection.SAVED -> uiState.filteredSavedItems
                     }
-
-                    !uiState.hasAnyPermission && uiState.savedItems.isEmpty() -> {
-                        PermissionScreen(
-                            selectedSource = uiState.selectedSource,
-                            onSelectSource = statusViewModel::selectSource,
-                            onRequestPermission = requestFolderAccess,
-                            snackbarHostState = gridSnackbarHostState
-                        )
-                    }
-
-                    else -> {
-                        StatusGridScreen(
-                            uiState = uiState,
-                            snackbarHostState = gridSnackbarHostState,
-                            onSelectSource = statusViewModel::selectSource,
-                            onSelectTab = statusViewModel::selectTab,
-                            onRequestPermission = requestFolderAccess,
-                            onRefresh = { isPull -> statusViewModel.refresh(isPullToRefresh = isPull) },
-                            onQuickSave = saveStatusWithPermissionCheck,
-                            onToggleSelect = statusViewModel::toggleSelection,
-                            onSelectAll = statusViewModel::selectAllInCurrentTab,
-                            onClearSelection = statusViewModel::clearSelection,
-                            onSaveSelected = saveSelectedWithPermissionCheck,
-                            onDeleteSelected = statusViewModel::deleteSelectedSavedItems,
-                            onRequestVideoDuration = statusViewModel::requestVideoDuration,
-                            onOpenPreview = { tab, index ->
-                                previewSession = PreviewSession(
-                                    tab = tab,
-                                    initialIndex = index
+                    PreviewScreen(
+                        items = previewItems,
+                        initialIndex = currentPreview.initialIndex,
+                        savingUris = uiState.savingUris,
+                        defaultMuted = uiState.muteVideoByDefault,
+                        videoDurations = uiState.videoDurations,
+                        snackbarHostState = previewSnackbarHostState,
+                        onRequestVideoDuration = statusViewModel::requestVideoDuration,
+                        onSave = saveStatusWithPermissionCheck,
+                        onDelete = { item -> statusViewModel.deleteSavedItems(listOf(item)) },
+                        onShare = { item ->
+                            StorageHelper.shareStatus(
+                                context = context,
+                                item = item,
+                                chooserTitle = context.getString(R.string.msg_share_chooser)
+                            )
+                        },
+                        onBack = { previewSession = null }
+                    )
+                } else {
+                    StatusGridScreen(
+                        uiState = uiState,
+                        snackbarHostState = gridSnackbarHostState,
+                        onSelectDestination = statusViewModel::selectDestination,
+                        onSelectSource = statusViewModel::selectSource,
+                        onSelectTab = statusViewModel::selectTab,
+                        onSelectSavedFilter = statusViewModel::selectSavedFilter,
+                        onSelectSavedSort = statusViewModel::selectSavedSort,
+                        onSelectGridColumns = statusViewModel::setGridColumns,
+                        onSetMuteVideoByDefault = statusViewModel::setMuteVideoByDefault,
+                        onRequestPermission = requestFolderAccess,
+                        onRefresh = { isPull -> statusViewModel.refresh(isPullToRefresh = isPull) },
+                        onQuickSave = saveStatusWithPermissionCheck,
+                        onToggleSelect = statusViewModel::toggleSelection,
+                        onSelectAll = statusViewModel::selectAllInCurrentTab,
+                        onClearSelection = statusViewModel::clearSelection,
+                        onSaveSelected = saveSelectedWithPermissionCheck,
+                        onDeleteSelected = statusViewModel::deleteSelectedSavedItems,
+                        onRequestVideoDuration = statusViewModel::requestVideoDuration,
+                        onLaunchDirectChat = { countryCode, rawPhone, normalizedPhone, message, targetSource ->
+                            val opened = StorageHelper.openDirectWhatsAppChat(
+                                context = context,
+                                normalizedPhone = normalizedPhone,
+                                message = message,
+                                targetSource = targetSource
+                            )
+                            if (opened) {
+                                statusViewModel.recordDirectChat(
+                                    countryCode = countryCode,
+                                    rawPhone = rawPhone,
+                                    normalizedPhone = normalizedPhone
                                 )
+                            } else {
+                                statusViewModel.showMessage(R.string.msg_whatsapp_not_found)
                             }
-                        )
-                    }
+                        },
+                        onRemoveDirectChatHistory = statusViewModel::removeDirectChatHistory,
+                        onClearDirectChatHistory = statusViewModel::clearDirectChatHistory,
+                        onShowMessage = { messageRes -> statusViewModel.showMessage(messageRes) },
+                        onOpenPreview = { collection, index ->
+                            previewSession = PreviewSession(
+                                collection = collection,
+                                initialIndex = index
+                            )
+                        }
+                    )
                 }
             }
         }

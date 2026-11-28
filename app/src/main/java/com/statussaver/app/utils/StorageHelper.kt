@@ -3,6 +3,7 @@ package com.statussaver.app.utils
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -11,7 +12,10 @@ import android.provider.MediaStore
 import androidx.documentfile.provider.DocumentFile
 import com.statussaver.app.data.StatusItem
 import com.statussaver.app.data.WhatsAppSource
+import com.statussaver.app.ui.StatusStateLogic
 import java.io.File
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 
 object StorageHelper {
@@ -147,6 +151,43 @@ object StorageHelper {
         }
     }
 
+    fun formatFileSize(bytes: Long): String {
+        if (bytes <= 0L) return "0 B"
+        val kb = 1024.0
+        val mb = kb * 1024.0
+        val gb = mb * 1024.0
+        return when {
+            bytes < 1024L -> "$bytes B"
+            bytes < 1024L * 1024L -> String.format(Locale.US, "%.1f KB", bytes / kb)
+            bytes < 1024L * 1024L * 1024L -> String.format(Locale.US, "%.2f MB", bytes / mb)
+            else -> String.format(Locale.US, "%.2f GB", bytes / gb)
+        }
+    }
+
+    fun formatTimestamp(timestampMs: Long): String {
+        if (timestampMs <= 0L) return "-"
+        return DateFormat.getDateTimeInstance(
+            DateFormat.MEDIUM,
+            DateFormat.SHORT,
+            Locale.getDefault()
+        ).format(Date(timestampMs))
+    }
+
+    fun getAppVersionName(context: Context): String {
+        return runCatching {
+            val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            packageInfo.versionName ?: "1.2.0"
+        }.getOrDefault("1.2.0")
+    }
+
     fun getSavedFileNames(context: Context): Set<String> {
         val names = HashSet<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -227,6 +268,24 @@ object StorageHelper {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         launchSafely(context, chooser)
+    }
+
+    fun openDirectWhatsAppChat(
+        context: Context,
+        normalizedPhone: String,
+        message: String,
+        targetSource: WhatsAppSource
+    ): Boolean {
+        val url = StatusStateLogic.buildWhatsAppChatUrl(normalizedPhone, message)
+        val uri = Uri.parse(url)
+        val targetedIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+            setPackage(targetSource.packageName)
+        }
+        if (launchSafely(context, targetedIntent)) {
+            return true
+        }
+        val fallbackIntent = Intent(Intent.ACTION_VIEW, uri)
+        return launchSafely(context, fallbackIntent)
     }
 
     private fun launchSafely(context: Context, intent: Intent): Boolean {

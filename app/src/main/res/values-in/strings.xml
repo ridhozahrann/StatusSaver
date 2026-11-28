@@ -61,4 +61,65 @@
     <string name="msg_delete_error">Gagal menghapus item terpilih.</string>
     <string name="msg_video_error">Video tidak dapat diputar</string>
     <string name="msg_share_chooser">Bagikan status</string>
+
+    <string name="nav_status">Status</string>
+    <string name="nav_saved">Tersimpan</string>
+    <string name="nav_tools">Alat</string>
+    <string name="nav_settings">Pengaturan</string>
+
+    <string name="filter_all">Semua</string>
+    <string name="sort_label">Urutkan</string>
+    <string name="sort_newest">Terbaru</string>
+    <string name="sort_oldest">Terlama</string>
+    <string name="sort_largest">Ukuran terbesar</string>
+    <string name="empty_filtered_saved">Tidak ada item yang cocok</string>
+    <string name="action_reset_filter">Reset filter</string>
+
+    <string name="action_info">Detail</string>
+    <string name="info_sheet_title">Detail Media</string>
+    <string name="info_file_name">Nama file</string>
+    <string name="info_media_type">Jenis</string>
+    <string name="info_type_photo">Foto</string>
+    <string name="info_type_video">Video</string>
+    <string name="info_file_size">Ukuran file</string>
+    <string name="info_date">Diubah</string>
+    <string name="info_duration">Durasi</string>
+    <string name="info_location">Status / Lokasi</string>
+    <string name="info_location_unsaved">Belum disimpan ke Galeri</string>
+
+    <string name="tools_direct_chat_title">Chat Langsung</string>
+    <string name="tools_direct_chat_desc">Kirim chat WhatsApp tanpa perlu menyimpan nomor ke kontak.</string>
+    <string name="tools_country_code">Kode</string>
+    <string name="tools_phone_label">Nomor telepon</string>
+    <string name="tools_phone_hint">cth. 081234567890</string>
+    <string name="tools_message_label">Pesan (opsional)</string>
+    <string name="tools_message_hint">Tulis pesan awal di sini…</string>
+    <string name="tools_paste">Tempel</string>
+    <string name="tools_clear">Hapus</string>
+    <string name="tools_open_whatsapp">WhatsApp</string>
+    <string name="tools_open_wa_business">WA Business</string>
+    <string name="tools_recent_title">Riwayat nomor terakhir</string>
+    <string name="tools_clear_history">Hapus semua</string>
+    <string name="tools_remove_history">Hapus nomor</string>
+    <string name="msg_invalid_phone">Masukkan nomor telepon yang valid (7–15 digit).</string>
+    <string name="msg_whatsapp_not_found">Tidak dapat membuka WhatsApp atau browser.</string>
+    <string name="msg_clipboard_empty">Clipboard kosong.</string>
+
+    <string name="settings_section_display">Tampilan &amp; Pemutar</string>
+    <string name="settings_grid_columns_title">Jumlah kolom grid</string>
+    <string name="settings_grid_columns_desc">Berlaku untuk halaman Status dan Tersimpan.</string>
+    <string name="grid_columns_auto">Otomatis</string>
+    <string name="grid_columns_2">2</string>
+    <string name="grid_columns_3">3</string>
+    <string name="grid_columns_4">4</string>
+    <string name="settings_mute_video_title">Bisukan video otomatis</string>
+    <string name="settings_mute_video_desc">Mulai preview video dalam keadaan bisu.</string>
+    <string name="settings_section_folders">Akses Folder WhatsApp</string>
+    <string name="settings_folder_connected">Tersambung</string>
+    <string name="settings_folder_not_granted">Belum diizinkan</string>
+    <string name="action_change_folder">Ubah</string>
+    <string name="action_grant_short">Izinkan</string>
+    <string name="settings_section_about">Tentang Aplikasi</string>
+    <string name="settings_version">Versi %1$s</string>
+    <string name="settings_save_location">File tersimpan di Pictures/StatusSaver dan Movies/StatusSaver.</string>
 </resources>

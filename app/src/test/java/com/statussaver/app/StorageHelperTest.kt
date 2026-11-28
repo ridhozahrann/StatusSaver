@@ -48,6 +48,15 @@ class StorageHelperTest {
     }
 
     @Test
+    fun formatFileSize_formatsBytesKilobytesMegabytesAndGigabytes() {
+        assertEquals("0 B", StorageHelper.formatFileSize(0L))
+        assertEquals("512 B", StorageHelper.formatFileSize(512L))
+        assertEquals("1.5 KB", StorageHelper.formatFileSize(1_536L))
+        assertEquals("2.50 MB", StorageHelper.formatFileSize(2L * 1024L * 1024L + 512L * 1024L))
+        assertEquals("1.50 GB", StorageHelper.formatFileSize(1_610_612_736L))
+    }
+
+    @Test
     fun getInitialDocumentId_handlesAndroid11PlusAndLegacyPaths() {
         assertEquals(
             "primary:Android/media/com.whatsapp/WhatsApp/Media/.Statuses",

@@ -10,6 +10,9 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.statussaver.app.R
+import com.statussaver.app.data.AppPreferences
+import com.statussaver.app.data.DirectChatHistoryEntry
+import com.statussaver.app.data.GridColumnOption
 import com.statussaver.app.data.SaveResult
 import com.statussaver.app.data.StatusItem
 import com.statussaver.app.data.StatusRepository
@@ -25,27 +28,42 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class MainDestination(@StringRes val labelRes: Int) {
+    STATUS(R.string.nav_status),
+    SAVED(R.string.nav_saved),
+    TOOLS(R.string.nav_tools),
+    SETTINGS(R.string.nav_settings)
+}
+
 enum class StatusTab(@StringRes val labelRes: Int) {
     PHOTOS(R.string.tab_photos),
-    VIDEOS(R.string.tab_videos),
-    SAVED(R.string.tab_saved)
+    VIDEOS(R.string.tab_videos)
 }
 
 @Immutable
 data class StatusUiState(
+    val selectedDestination: MainDestination = MainDestination.STATUS,
     val selectedSource: WhatsAppSource = WhatsAppSource.WHATSAPP,
     val selectedTab: StatusTab = StatusTab.PHOTOS,
     val hasPermission: Boolean = false,
     val hasAnyPermission: Boolean = false,
+    val whatsappHasPermission: Boolean = false,
+    val whatsappBusinessHasPermission: Boolean = false,
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val isBatchProcessing: Boolean = false,
     val photos: List<StatusItem> = emptyList(),
     val videos: List<StatusItem> = emptyList(),
     val savedItems: List<StatusItem> = emptyList(),
+    val savedFilter: SavedFilter = SavedFilter.ALL,
+    val savedSort: SavedSort = SavedSort.NEWEST,
+    val filteredSavedItems: List<StatusItem> = emptyList(),
     val savingUris: Set<Uri> = emptySet(),
     val selectedUris: Set<Uri> = emptySet(),
     val videoDurations: Map<Uri, Long> = emptyMap(),
+    val gridColumns: GridColumnOption = GridColumnOption.AUTO,
+    val muteVideoByDefault: Boolean = false,
+    val directChatHistory: List<DirectChatHistoryEntry> = emptyList(),
     @StringRes val errorMessageRes: Int? = null
 )
 
@@ -82,23 +100,44 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         val context = getApplication<Application>().applicationContext
+        val waPerm = StorageHelper.hasPersistedReadPermission(context, WhatsAppSource.WHATSAPP)
+        val waBizPerm = StorageHelper.hasPersistedReadPermission(
+            context,
+            WhatsAppSource.WHATSAPP_BUSINESS
+        )
         val initialSource = when {
-            StorageHelper.hasPersistedReadPermission(context, WhatsAppSource.WHATSAPP) ->
-                WhatsAppSource.WHATSAPP
-            StorageHelper.hasPersistedReadPermission(context, WhatsAppSource.WHATSAPP_BUSINESS) ->
-                WhatsAppSource.WHATSAPP_BUSINESS
+            waPerm -> WhatsAppSource.WHATSAPP
+            waBizPerm -> WhatsAppSource.WHATSAPP_BUSINESS
             else -> WhatsAppSource.WHATSAPP
         }
-        val hasPerm = StorageHelper.hasPersistedReadPermission(context, initialSource)
-        val hasAny = StorageHelper.hasAnyPersistedPermission(context)
+        val hasPerm = when (initialSource) {
+            WhatsAppSource.WHATSAPP -> waPerm
+            WhatsAppSource.WHATSAPP_BUSINESS -> waBizPerm
+        }
+
         _uiState.update {
             it.copy(
                 selectedSource = initialSource,
                 hasPermission = hasPerm,
-                hasAnyPermission = hasAny
+                hasAnyPermission = waPerm || waBizPerm,
+                whatsappHasPermission = waPerm,
+                whatsappBusinessHasPermission = waBizPerm,
+                gridColumns = AppPreferences.getGridColumns(context),
+                muteVideoByDefault = AppPreferences.getMuteVideoByDefault(context),
+                directChatHistory = AppPreferences.getDirectChatHistory(context)
             )
         }
         refresh(isPullToRefresh = false)
+    }
+
+    fun selectDestination(destination: MainDestination) {
+        if (_uiState.value.selectedDestination == destination) return
+        _uiState.update {
+            it.copy(
+                selectedDestination = destination,
+                selectedUris = emptySet()
+            )
+        }
     }
 
     fun selectSource(source: WhatsAppSource) {
@@ -133,6 +172,78 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun selectSavedFilter(filter: SavedFilter) {
+        if (_uiState.value.savedFilter == filter) return
+        _uiState.update { state ->
+            state.copy(
+                savedFilter = filter,
+                selectedUris = emptySet(),
+                filteredSavedItems = applySavedFilterAndSort(
+                    state.savedItems,
+                    filter,
+                    state.savedSort
+                )
+            )
+        }
+    }
+
+    fun selectSavedSort(sort: SavedSort) {
+        if (_uiState.value.savedSort == sort) return
+        _uiState.update { state ->
+            state.copy(
+                savedSort = sort,
+                selectedUris = emptySet(),
+                filteredSavedItems = applySavedFilterAndSort(
+                    state.savedItems,
+                    state.savedFilter,
+                    sort
+                )
+            )
+        }
+    }
+
+    fun setGridColumns(option: GridColumnOption) {
+        val context = getApplication<Application>().applicationContext
+        AppPreferences.setGridColumns(context, option)
+        _uiState.update { it.copy(gridColumns = option) }
+    }
+
+    fun setMuteVideoByDefault(muted: Boolean) {
+        val context = getApplication<Application>().applicationContext
+        AppPreferences.setMuteVideoByDefault(context, muted)
+        _uiState.update { it.copy(muteVideoByDefault = muted) }
+    }
+
+    fun recordDirectChat(countryCode: String, rawPhone: String, normalizedPhone: String) {
+        val context = getApplication<Application>().applicationContext
+        val updated = AppPreferences.addDirectChatHistory(
+            context,
+            DirectChatHistoryEntry(
+                countryCode = countryCode.filter(Char::isDigit).ifEmpty { "62" },
+                rawPhone = rawPhone.trim(),
+                normalizedPhone = normalizedPhone,
+                timestamp = System.currentTimeMillis()
+            )
+        )
+        _uiState.update { it.copy(directChatHistory = updated) }
+    }
+
+    fun removeDirectChatHistory(normalizedPhone: String) {
+        val context = getApplication<Application>().applicationContext
+        val updated = AppPreferences.removeDirectChatHistory(context, normalizedPhone)
+        _uiState.update { it.copy(directChatHistory = updated) }
+    }
+
+    fun clearDirectChatHistory() {
+        val context = getApplication<Application>().applicationContext
+        AppPreferences.clearDirectChatHistory(context)
+        _uiState.update { it.copy(directChatHistory = emptyList()) }
+    }
+
+    fun showMessage(@StringRes messageRes: Int, formatArg: Any? = null) {
+        _events.tryEmit(UiEvent.ShowMessageSnackbar(messageRes = messageRes, formatArg = formatArg))
+    }
+
     fun onAppResumed() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastRefreshElapsedMs >= RESUME_REFRESH_DEBOUNCE_MS) {
@@ -163,12 +274,26 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
                 StorageHelper.releasePersistedReadPermissionIfUnused(context, previousUri, source)
             }
 
-            val hasPerm = StorageHelper.hasPersistedReadPermission(context, source)
-            _uiState.update {
-                it.copy(
+            val waPerm = StorageHelper.hasPersistedReadPermission(context, WhatsAppSource.WHATSAPP)
+            val waBizPerm = StorageHelper.hasPersistedReadPermission(
+                context,
+                WhatsAppSource.WHATSAPP_BUSINESS
+            )
+            val hasPerm = when (source) {
+                WhatsAppSource.WHATSAPP -> waPerm
+                WhatsAppSource.WHATSAPP_BUSINESS -> waBizPerm
+            }
+            val cached = if (hasPerm) sourceCache[source] else null
+            _uiState.update { state ->
+                val switchedSource = state.selectedSource != source
+                state.copy(
                     selectedSource = source,
                     hasPermission = hasPerm,
-                    hasAnyPermission = StorageHelper.hasAnyPersistedPermission(context),
+                    hasAnyPermission = waPerm || waBizPerm,
+                    whatsappHasPermission = waPerm,
+                    whatsappBusinessHasPermission = waBizPerm,
+                    photos = if (switchedSource) cached?.first ?: emptyList() else state.photos,
+                    videos = if (switchedSource) cached?.second ?: emptyList() else state.videos,
                     selectedUris = emptySet(),
                     errorMessageRes = null
                 )
@@ -186,8 +311,15 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
     fun refresh(isPullToRefresh: Boolean = false, silent: Boolean = false) {
         val source = _uiState.value.selectedSource
         val context = getApplication<Application>().applicationContext
-        val hasPerm = StorageHelper.hasPersistedReadPermission(context, source)
-        val hasAny = StorageHelper.hasAnyPersistedPermission(context)
+        val waPerm = StorageHelper.hasPersistedReadPermission(context, WhatsAppSource.WHATSAPP)
+        val waBizPerm = StorageHelper.hasPersistedReadPermission(
+            context,
+            WhatsAppSource.WHATSAPP_BUSINESS
+        )
+        val hasPerm = when (source) {
+            WhatsAppSource.WHATSAPP -> waPerm
+            WhatsAppSource.WHATSAPP_BUSINESS -> waBizPerm
+        }
 
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -195,7 +327,9 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.update {
                 it.copy(
                     hasPermission = hasPerm,
-                    hasAnyPermission = hasAny,
+                    hasAnyPermission = waPerm || waBizPerm,
+                    whatsappHasPermission = waPerm,
+                    whatsappBusinessHasPermission = waBizPerm,
                     isLoading = !silent && !isPullToRefresh && hasPerm &&
                         it.photos.isEmpty() && it.videos.isEmpty(),
                     isRefreshing = isPullToRefresh,
@@ -205,19 +339,34 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
 
-            try {
-                val saved = repository.loadSavedStatuses()
-                if (!hasPerm) {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            savedItems = saved
-                        )
-                    }
-                    return@launch
-                }
+            val saved = runCatching { repository.loadSavedStatuses() }
+                .getOrElse { _uiState.value.savedItems }
+            val savedDurations = saved.mapNotNull { item ->
+                item.durationMs?.let { item.uri to it }
+            }.toMap()
+            _uiState.update { state ->
+                state.copy(
+                    savedItems = saved,
+                    filteredSavedItems = applySavedFilterAndSort(
+                        saved,
+                        state.savedFilter,
+                        state.savedSort
+                    ),
+                    videoDurations = state.videoDurations + savedDurations
+                )
+            }
 
+            if (!hasPerm) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false
+                    )
+                }
+                return@launch
+            }
+
+            try {
                 val items = repository.loadStatuses(source)
                 val photos = items.filter { !it.isVideo }
                 val videos = items.filter { it.isVideo }
@@ -233,7 +382,6 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
                         isRefreshing = false,
                         photos = photos,
                         videos = videos,
-                        savedItems = saved,
                         videoDurations = state.videoDurations + knownDurations
                     )
                 }
@@ -398,7 +546,7 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
     fun deleteSelectedSavedItems() {
         val state = _uiState.value
         if (state.isBatchProcessing || state.selectedUris.isEmpty()) return
-        val targets = state.savedItems.filter { it.uri in state.selectedUris }
+        val targets = state.filteredSavedItems.filter { it.uri in state.selectedUris }
         deleteSavedItems(targets)
     }
 
@@ -430,7 +578,12 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
                     state.copy(
                         photos = updatedPhotos,
                         videos = updatedVideos,
-                        savedItems = updatedSaved
+                        savedItems = updatedSaved,
+                        filteredSavedItems = applySavedFilterAndSort(
+                            updatedSaved,
+                            state.savedFilter,
+                            state.savedSort
+                        )
                     )
                 }
                 _events.tryEmit(
@@ -445,11 +598,29 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private fun applySavedFilterAndSort(
+        items: List<StatusItem>,
+        filter: SavedFilter,
+        sort: SavedSort
+    ): List<StatusItem> {
+        return StatusStateLogic.filterAndSortSaved(
+            items = items,
+            filter = filter,
+            sort = sort,
+            isVideoSelector = { it.isVideo },
+            lastModifiedSelector = { it.lastModified },
+            sizeSelector = { it.size }
+        )
+    }
+
     private fun currentTabItems(state: StatusUiState): List<StatusItem> {
-        return when (state.selectedTab) {
-            StatusTab.PHOTOS -> state.photos
-            StatusTab.VIDEOS -> state.videos
-            StatusTab.SAVED -> state.savedItems
+        return when (state.selectedDestination) {
+            MainDestination.STATUS -> when (state.selectedTab) {
+                StatusTab.PHOTOS -> state.photos
+                StatusTab.VIDEOS -> state.videos
+            }
+            MainDestination.SAVED -> state.filteredSavedItems
+            MainDestination.TOOLS, MainDestination.SETTINGS -> emptyList()
         }
     }
 
@@ -468,7 +639,16 @@ class StatusViewModel(application: Application) : AndroidViewModel(application) 
 
     private suspend fun reloadSavedListOnly() {
         val updatedSaved = repository.loadSavedStatuses()
-        _uiState.update { it.copy(savedItems = updatedSaved) }
+        _uiState.update { state ->
+            state.copy(
+                savedItems = updatedSaved,
+                filteredSavedItems = applySavedFilterAndSort(
+                    updatedSaved,
+                    state.savedFilter,
+                    state.savedSort
+                )
+            )
+        }
     }
 
     private companion object {

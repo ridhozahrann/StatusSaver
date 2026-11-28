@@ -61,4 +61,65 @@
     <string name="msg_delete_error">Failed to delete selected item(s).</string>
     <string name="msg_video_error">Cannot play this video</string>
     <string name="msg_share_chooser">Share status</string>
+
+    <string name="nav_status">Status</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="filter_all">All</string>
+    <string name="sort_label">Sort</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_oldest">Oldest</string>
+    <string name="sort_largest">Largest size</string>
+    <string name="empty_filtered_saved">No matching saved items</string>
+    <string name="action_reset_filter">Reset filter</string>
+
+    <string name="action_info">Details</string>
+    <string name="info_sheet_title">Media Details</string>
+    <string name="info_file_name">File name</string>
+    <string name="info_media_type">Type</string>
+    <string name="info_type_photo">Photo</string>
+    <string name="info_type_video">Video</string>
+    <string name="info_file_size">File size</string>
+    <string name="info_date">Modified</string>
+    <string name="info_duration">Duration</string>
+    <string name="info_location">Status / Location</string>
+    <string name="info_location_unsaved">Not saved to Gallery yet</string>
+
+    <string name="tools_direct_chat_title">Direct Chat</string>
+    <string name="tools_direct_chat_desc">Start a WhatsApp chat without saving the phone number to your contacts.</string>
+    <string name="tools_country_code">Code</string>
+    <string name="tools_phone_label">Phone number</string>
+    <string name="tools_phone_hint">e.g. 81234567890</string>
+    <string name="tools_message_label">Message (optional)</string>
+    <string name="tools_message_hint">Write a message to pre-fill…</string>
+    <string name="tools_paste">Paste</string>
+    <string name="tools_clear">Clear</string>
+    <string name="tools_open_whatsapp">WhatsApp</string>
+    <string name="tools_open_wa_business">WA Business</string>
+    <string name="tools_recent_title">Recent numbers</string>
+    <string name="tools_clear_history">Clear all</string>
+    <string name="tools_remove_history">Remove number</string>
+    <string name="msg_invalid_phone">Enter a valid phone number (7–15 digits).</string>
+    <string name="msg_whatsapp_not_found">Unable to open WhatsApp or browser.</string>
+    <string name="msg_clipboard_empty">Clipboard is empty.</string>
+
+    <string name="settings_section_display">Display &amp; Player</string>
+    <string name="settings_grid_columns_title">Grid columns</string>
+    <string name="settings_grid_columns_desc">Applies to both Status and Saved grids.</string>
+    <string name="grid_columns_auto">Auto</string>
+    <string name="grid_columns_2">2</string>
+    <string name="grid_columns_3">3</string>
+    <string name="grid_columns_4">4</string>
+    <string name="settings_mute_video_title">Mute videos by default</string>
+    <string name="settings_mute_video_desc">Start fullscreen video previews muted.</string>
+    <string name="settings_section_folders">WhatsApp Folder Access</string>
+    <string name="settings_folder_connected">Connected</string>
+    <string name="settings_folder_not_granted">Not granted</string>
+    <string name="action_change_folder">Change</string>
+    <string name="action_grant_short">Grant</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_save_location">Saved files are stored in Pictures/StatusSaver and Movies/StatusSaver.</string>
 </resources>
