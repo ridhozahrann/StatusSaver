@@ -1,0 +1,69 @@
+package com.statussaver.app
+
+import com.statussaver.app.data.WhatsAppSource
+import com.statussaver.app.utils.StorageHelper
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StorageHelperTest {
+
+    @Test
+    fun isSupportedStatusFile_acceptsSupportedMediaAndRejectsHiddenOrOtherFiles() {
+        assertTrue(StorageHelper.isSupportedStatusFile("IMG_1234.jpg"))
+        assertTrue(StorageHelper.isSupportedStatusFile("IMG_1234.JPG"))
+        assertTrue(StorageHelper.isSupportedStatusFile("photo.jpeg"))
+        assertTrue(StorageHelper.isSupportedStatusFile("graphic.png"))
+        assertTrue(StorageHelper.isSupportedStatusFile("sticker.webp"))
+        assertTrue(StorageHelper.isSupportedStatusFile("VID_999.mp4"))
+
+        assertFalse(StorageHelper.isSupportedStatusFile(".nomedia"))
+        assertFalse(StorageHelper.isSupportedStatusFile(".hidden.jpg"))
+        assertFalse(StorageHelper.isSupportedStatusFile("readme.txt"))
+        assertFalse(StorageHelper.isSupportedStatusFile("archive.zip"))
+        assertFalse(StorageHelper.isSupportedStatusFile(""))
+        assertFalse(StorageHelper.isSupportedStatusFile(null))
+    }
+
+    @Test
+    fun isVideoFile_and_resolveMimeType_returnExpectedValues() {
+        assertTrue(StorageHelper.isVideoFile("clip.mp4"))
+        assertTrue(StorageHelper.isVideoFile("clip.MP4"))
+        assertFalse(StorageHelper.isVideoFile("image.jpg"))
+
+        assertEquals("video/mp4", StorageHelper.resolveMimeType("clip.mp4"))
+        assertEquals("image/png", StorageHelper.resolveMimeType("photo.png"))
+        assertEquals("image/webp", StorageHelper.resolveMimeType("photo.webp"))
+        assertEquals("image/jpeg", StorageHelper.resolveMimeType("photo.jpg"))
+        assertEquals("image/png", StorageHelper.resolveMimeType("photo.jpg", "image/png"))
+    }
+
+    @Test
+    fun formatDuration_formatsSecondsMinutesAndHours() {
+        assertEquals("0:00", StorageHelper.formatDuration(0L))
+        assertEquals("0:09", StorageHelper.formatDuration(9_000L))
+        assertEquals("1:05", StorageHelper.formatDuration(65_000L))
+        assertEquals("1:01:01", StorageHelper.formatDuration(3_661_000L))
+    }
+
+    @Test
+    fun getInitialDocumentId_handlesAndroid11PlusAndLegacyPaths() {
+        assertEquals(
+            "primary:Android/media/com.whatsapp/WhatsApp/Media/.Statuses",
+            StorageHelper.getInitialDocumentId(WhatsAppSource.WHATSAPP, sdkInt = 30)
+        )
+        assertEquals(
+            "primary:Android/media/com.whatsapp.w4b/WhatsApp Business/Media/.Statuses",
+            StorageHelper.getInitialDocumentId(WhatsAppSource.WHATSAPP_BUSINESS, sdkInt = 35)
+        )
+        assertEquals(
+            "primary:WhatsApp/Media/.Statuses",
+            StorageHelper.getInitialDocumentId(WhatsAppSource.WHATSAPP, sdkInt = 29)
+        )
+        assertEquals(
+            "primary:WhatsApp Business/Media/.Statuses",
+            StorageHelper.getInitialDocumentId(WhatsAppSource.WHATSAPP_BUSINESS, sdkInt = 24)
+        )
+    }
+}
