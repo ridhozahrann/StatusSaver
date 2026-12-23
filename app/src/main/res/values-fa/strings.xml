@@ -1,0 +1,125 @@
+<resources>
+    <string name="app_name">Status Saver</string>
+
+    <string name="tab_photos">عکس‌ها</string>
+    <string name="tab_videos">ویدیوها</string>
+    <string name="tab_saved">ذخیره‌شده‌ها</string>
+
+    <string name="source_whatsapp">WhatsApp</string>
+    <string name="source_whatsapp_business">WA Business</string>
+
+    <string name="action_choose_folder">انتخاب پوشه</string>
+    <string name="action_refresh">بارگذاری مجدد</string>
+    <string name="action_grant_folder">اعطای دسترسی به پوشه</string>
+    <string name="action_open_gallery">باز کردن گالری</string>
+    <string name="action_share">اشتراک‌گذاری</string>
+    <string name="action_back">بازگشت</string>
+    <string name="action_save_to_gallery">ذخیره در گالری</string>
+    <string name="action_saving">در حال ذخیره…</string>
+    <string name="action_saved">ذخیره شد</string>
+    <string name="action_quick_save">ذخیرهٔ سریع</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_cancel">لغو</string>
+    <string name="action_close_selection">پاک کردن انتخاب</string>
+    <string name="action_select_all">انتخاب همه</string>
+    <string name="action_save_selected">ذخیرهٔ موارد انتخاب‌شده</string>
+    <string name="action_delete_selected">حذف موارد انتخاب‌شده</string>
+    <string name="action_play_video">پخش ویدیو</string>
+    <string name="action_pause_video">توقف موقت</string>
+    <string name="action_mute">بی‌صدا</string>
+    <string name="action_unmute">باصدا</string>
+
+    <string name="permission_title">اعطای دسترسی به پوشهٔ %1$s</string>
+    <string name="permission_desc">برای خواندن ایمن وضعیت‌های عکس و ویدیو در Android های جدید، دسترسی خواندن پوشهٔ ‎.Statuses‎ را برای %1$s اعطا کنید.</string>
+    <string name="permission_steps_header">مراحل سریع:</string>
+    <string name="permission_step_1">۱. روی دکمهٔ زیر ضربه بزنید تا انتخابگر پوشه باز شود.</string>
+    <string name="permission_step_2">۲. مطمئن شوید مسیر به اینجا اشاره می‌کند:\n%1$s</string>
+    <string name="permission_step_3">۳. روی «استفاده از این پوشه» ضربه بزنید و «اجازه دادن» را تأیید کنید.</string>
+    <string name="permission_tip">نکته: ابتدا یک وضعیت را در %1$s مشاهده کنید تا فایل‌های رسانه‌ای آن در پوشه نمایش داده شوند.</string>
+
+    <string name="empty_photos">هنوز وضعیت عکسی وجود ندارد</string>
+    <string name="empty_videos">هنوز وضعیت ویدیویی وجود ندارد</string>
+    <string name="empty_saved">هنوز وضعیت ذخیره‌شده‌ای وجود ندارد</string>
+    <string name="empty_status_hint">وضعیت‌های دوستان خود را در %1$s ببینید، سپس برای بازخوانی به پایین بکشید.</string>
+    <string name="empty_saved_hint">عکس‌ها و ویدیوهایی که ذخیره می‌کنید، اینجا و در گالری شما زیر StatusSaver نمایش داده می‌شوند.</string>
+
+    <string name="selected_count">%1$d انتخاب‌شده</string>
+    <string name="delete_dialog_title">از گالری حذف شود؟</string>
+    <string name="delete_dialog_message">%1$d مورد انتخاب‌شده برای همیشه از StatusSaver حذف شود؟</string>
+    <string name="delete_single_dialog_message">«%1$s» برای همیشه از StatusSaver حذف شود؟</string>
+
+    <string name="msg_saved_gallery">در Gallery/StatusSaver ذخیره شد</string>
+    <string name="msg_already_saved">از قبل در گالری ذخیره شده است</string>
+    <string name="msg_batch_saved">%1$d مورد در گالری ذخیره شد</string>
+    <string name="msg_batch_already_saved">همهٔ موارد انتخاب‌شده از قبل در گالری هستند</string>
+    <string name="msg_deleted_items">%1$d مورد حذف شد</string>
+    <string name="msg_invalid_folder">لطفاً پوشهٔ ‎.Statuses‎ را برای %1$s انتخاب کنید.</string>
+    <string name="msg_unreadable_folder">پوشه قابل خواندن نیست. لطفاً پوشهٔ ‎.Statuses‎ را انتخاب کنید.</string>
+    <string name="msg_persist_error">ذخیرهٔ مجوز پوشه ناموفق بود.</string>
+    <string name="msg_load_error">بارگذاری وضعیت‌ها ناموفق بود.</string>
+    <string name="msg_save_error">ذخیرهٔ وضعیت در گالری ناموفق بود.</string>
+    <string name="msg_delete_error">حذف موارد انتخاب‌شده ناموفق بود.</string>
+    <string name="msg_video_error">این ویدیو قابل پخش نیست</string>
+    <string name="msg_share_chooser">اشتراک‌گذاری وضعیت</string>
+
+    <string name="nav_status">وضعیت</string>
+    <string name="nav_saved">ذخیره‌شده‌ها</string>
+    <string name="nav_tools">ابزارها</string>
+    <string name="nav_settings">تنظیمات</string>
+
+    <string name="filter_all">همه</string>
+    <string name="sort_label">مرتب‌سازی</string>
+    <string name="sort_newest">جدیدترین</string>
+    <string name="sort_oldest">قدیمی‌ترین</string>
+    <string name="sort_largest">بزرگ‌ترین حجم</string>
+    <string name="empty_filtered_saved">مورد ذخیره‌شدهٔ مطابقت‌داری وجود ندارد</string>
+    <string name="action_reset_filter">بازنشانی فیلتر</string>
+
+    <string name="action_info">جزئیات</string>
+    <string name="info_sheet_title">جزئیات رسانه</string>
+    <string name="info_file_name">نام فایل</string>
+    <string name="info_media_type">نوع</string>
+    <string name="info_type_photo">عکس</string>
+    <string name="info_type_video">ویدیو</string>
+    <string name="info_file_size">حجم فایل</string>
+    <string name="info_date">آخرین تغییر</string>
+    <string name="info_duration">مدت</string>
+    <string name="info_location">وضعیت / محل ذخیره</string>
+    <string name="info_location_unsaved">هنوز در گالری ذخیره نشده</string>
+
+    <string name="tools_direct_chat_title">گفتگوی مستقیم</string>
+    <string name="tools_direct_chat_desc">بدون ذخیرهٔ شمارهٔ تلفن در مخاطبین، یک گفتگوی WhatsApp شروع کنید.</string>
+    <string name="tools_country_code">کد</string>
+    <string name="tools_phone_label">شمارهٔ تلفن</string>
+    <string name="tools_phone_hint">مثلاً 81234567890</string>
+    <string name="tools_message_label">پیام (اختیاری)</string>
+    <string name="tools_message_hint">پیامی برای پیش‌پر کردن بنویسید…</string>
+    <string name="tools_paste">جای‌گذاری</string>
+    <string name="tools_clear">پاک کردن</string>
+    <string name="tools_open_whatsapp">WhatsApp</string>
+    <string name="tools_open_wa_business">WA Business</string>
+    <string name="tools_recent_title">شماره‌های اخیر</string>
+    <string name="tools_clear_history">پاک کردن همه</string>
+    <string name="tools_remove_history">حذف شماره</string>
+    <string name="msg_invalid_phone">یک شمارهٔ تلفن معتبر وارد کنید (۷ تا ۱۵ رقم).</string>
+    <string name="msg_whatsapp_not_found">باز کردن WhatsApp یا مرورگر ممکن نشد.</string>
+    <string name="msg_clipboard_empty">کلیپ‌بورد خالی است.</string>
+
+    <string name="settings_section_display">نمایش و پخش‌کننده</string>
+    <string name="settings_grid_columns_title">ستون‌های شبکه</string>
+    <string name="settings_grid_columns_desc">هم برای شبکهٔ وضعیت‌ها و هم برای شبکهٔ ذخیره‌شده‌ها اعمال می‌شود.</string>
+    <string name="grid_columns_auto">خودکار</string>
+    <string name="grid_columns_2">۲</string>
+    <string name="grid_columns_3">۳</string>
+    <string name="grid_columns_4">۴</string>
+    <string name="settings_mute_video_title">بی‌صدا بودن ویدیوها به‌طور پیش‌فرض</string>
+    <string name="settings_mute_video_desc">پیش‌نمایش تمام‌صفحهٔ ویدیوها بی‌صدا شروع شود.</string>
+    <string name="settings_section_folders">دسترسی به پوشهٔ WhatsApp</string>
+    <string name="settings_folder_connected">متصل</string>
+    <string name="settings_folder_not_granted">داده نشده</string>
+    <string name="action_change_folder">تغییر</string>
+    <string name="action_grant_short">اعطا</string>
+    <string name="settings_section_about">درباره</string>
+    <string name="settings_version">نسخهٔ %1$s</string>
+    <string name="settings_save_location">فایل‌های ذخیره‌شده در Pictures/StatusSaver و Movies/StatusSaver نگهداری می‌شوند.</string>
+</resources>
